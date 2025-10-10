@@ -99,11 +99,7 @@ spec:
           command: 
             - 'sh'
             - '-c'
-            - |
-              /script.sh
-              cp /otx_threat_feeds.py /wazuh-config-mount/integrations/otx_threat_feeds.py
-              chmod +x /wazuh-config-mount/integrations/otx_threat_feeds.py
-              chown wazuh:wazuh /var/ossec/integrations/otx_threat_feeds.py
+            - '/script.sh'
           resources:
             {{- toYaml .Values.wazuh.initContainer.resources | nindent 12 }}
           volumeMounts:
@@ -113,17 +109,10 @@ spec:
               subPath: worker.conf
             - mountPath: /wazuh-config-mount/etc/
               name: result-config
-            - mountPath: /wazuh-config-mount/integrations/
-              name: {{ include "wazuh.fullname" . }}-manager-worker
-              subPath: wazuh/var/ossec/integrations
             - mountPath: /script.sh
               name: config
               readOnly: true
               subPath: script.sh
-            - mountPath: /otx_threat_feeds.py
-              name: config
-              readOnly: true
-              subPath: otx_threat_feeds.py
       containers:
         - name: wazuh-manager
           {{- with .Values.wazuh.worker.extraSpec.container }}
@@ -155,10 +144,13 @@ spec:
                   - /bin/bash
                   - -c
                   - |
+                    #!/bin/bash
+                    echo "Starting post-start setup..."
                     yum update -y && \
                     yum install -y python3 python3-pip vim && \
                     pip3 install OTXv2 requests && \
                     /var/ossec/bin/wazuh-control restart
+                    echo "Post-start setup completed!"
 
           volumeMounts:
             # Wazuh config
